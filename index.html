@@ -293,19 +293,9 @@ body.rol-lectura .no-lectura,body.sin-plan .no-lectura{display:none!important}
   </section>
 
   <!-- REPORTES -->
-  <section class="view" id="view-rep">
-    <div class="chips">
-      <button class="chip sel" data-r="hoy" onclick="setRango('hoy')">Hoy</button>
-      <button class="chip" data-r="ayer" onclick="setRango('ayer')">Ayer</button>
-      <button class="chip" data-r="7d" onclick="setRango('7d')">Últimos 7 días</button>
-      <button class="chip" data-r="mes" onclick="setRango('mes')">Este mes</button>
-      <button class="chip" data-r="fecha" onclick="setRango('fecha')">📅 Otra fecha</button>
-    </div>
-    <div class="grid2" id="repCustom" style="display:none;margin-top:10px;">
-      <div class="field"><label>Desde</label><input id="repDesde" type="date" onchange="renderRep()"></div>
-      <div class="field"><label>Hasta</label><input id="repHasta" type="date" onchange="renderRep()"></div>
-    </div>
-    <h2 class="section-title" id="repTitulo">Hoy</h2>
+  <section class="view" id="view-tab">
+    <div id="periodoT"></div>
+    <h2 class="section-title" id="repTituloT">Hoy</h2>
     <div class="kpis">
       <div class="kpi"><div class="l">Vendido</div><div class="n" id="repTotal">Q0</div><div class="d" id="kDelta"></div></div>
       <div class="kpi"><div class="l">Ventas</div><div class="n" id="kTickets">0</div><div class="d" id="kProm"></div></div>
@@ -324,12 +314,18 @@ body.rol-lectura .no-lectura,body.sin-plan .no-lectura{display:none!important}
       <div class="panel"><h3>Por reabastecer</h3><div id="alertaStock"></div></div>
       <div class="panel"><h3>Clientes que deben</h3><div id="topDeudores"></div></div>
     </div>
+  </section>
+  <section class="view" id="view-rep">
+    <div id="periodoR"></div>
+    <h2 class="section-title" id="repTituloR">Hoy</h2>
     <h2 class="section-title">Reportes en PDF</h2>
     <div class="repos">
       <button class="repo" onclick="abrirRepInv()"><b>Existencias</b><span>Por bodega, a costo y a precio de venta</span></button>
       <button class="repo" onclick="abrirKardex()"><b>Kardex por producto</b><span>Entradas, salidas y saldo</span></button>
       <button class="repo" onclick="abrirBajo()"><b>Bajo stock</b><span>Qué pedir y cuánto les queda</span></button>
       <button class="repo" onclick="pdfVentasPeriodo()"><b>Ventas del período</b><span>Los tickets del filtro elegido</span></button>
+      <button class="repo" onclick="abrirEstado()"><b>Estado de cuenta</b><span>Compras a crédito y abonos de un cliente</span></button>
+      <button class="repo" onclick="pdfDeudores()"><b>Clientes que deben</b><span>Saldos pendientes por cliente</span></button>
     </div>
     <h2 class="section-title">Detalle del período</h2>
     <h2 class="section-title">Productos vendidos</h2>
@@ -348,7 +344,8 @@ body.rol-lectura .no-lectura,body.sin-plan .no-lectura{display:none!important}
   <button class="active" data-v="venta" onclick="cambiarVista('venta')"><span class="ic">🛒</span>Venta</button>
   <button data-v="inv" onclick="cambiarVista('inv')"><span class="ic">📦</span>Inventario</button>
   <button data-v="cli" onclick="cambiarVista('cli')"><span class="ic">👥</span>Clientes</button>
-  <button data-v="rep" onclick="cambiarVista('rep')"><span class="ic">📊</span>Reportes</button>
+  <button data-v="tab" onclick="cambiarVista('tab')"><span class="ic">📈</span>Tablero</button>
+  <button data-v="rep" onclick="cambiarVista('rep')"><span class="ic">📄</span>Reportes</button>
 </nav>
 
 <!-- Modal producto -->
@@ -397,7 +394,7 @@ body.rol-lectura .no-lectura,body.sin-plan .no-lectura{display:none!important}
       <button class="btn-secondary" onclick="cerrarModal('ovCliDet')">Cerrar</button>
       <button class="btn-primary" onclick="registrarAbono()">Registrar abono</button>
     </div>
-    <div class="modal-actions"><button class="btn-secondary" onclick="verBarcodeCliente()">Ver código de barras</button></div>
+    <div class="modal-actions"><button class="btn-secondary" onclick="abrirEstado(detCliId)">📄 Estado de cuenta</button><button class="btn-secondary" onclick="verBarcodeCliente()">Ver código de barras</button></div>
     <h2 class="section-title">Historial</h2>
     <div id="cliHist"></div>
   </div>
@@ -519,6 +516,25 @@ body.rol-lectura .no-lectura,body.sin-plan .no-lectura{display:none!important}
     <h2 class="section-title">Mis pagos</h2>
     <div id="planHist"></div>
     <div class="modal-actions"><button class="btn-secondary" onclick="cerrarModal('ovPlan')">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- Modal estado de cuenta -->
+<div class="overlay" id="ovEstado">
+  <div class="modal">
+    <h3>Estado de cuenta</h3>
+    <div class="cli-row"><select id="esCli" onchange="cambiaClienteEstado()"></select><input id="esScan" placeholder="Código cliente" autocomplete="off"></div>
+    <div class="grid2">
+      <div class="field"><label>Desde</label><input id="esDesde" type="date" onchange="verEstado()"></div>
+      <div class="field"><label>Hasta</label><input id="esHasta" type="date" onchange="verEstado()"></div>
+    </div>
+    <div class="field"><label>Detalle</label><select id="esDet" onchange="verEstado()"><option value="tot">Solo el total de cada ticket</option><option value="prod">Con los productos de cada ticket</option></select></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="imprimirEstado()">🖨️ Imprimir</button>
+      <button class="btn-primary" onclick="pdfEstado()">⬇️ Descargar PDF</button>
+    </div>
+    <div id="esTabla" style="overflow-x:auto;margin-top:12px;"></div>
+    <div class="modal-actions"><button class="btn-secondary" onclick="cerrarModal('ovEstado')">Cerrar</button></div>
   </div>
 </div>
 
@@ -703,13 +719,14 @@ let cart = []; // {prodId, cant}
 let pagoTipo = 'contado';
 
 function cambiarVista(v){
+  const ant=(document.querySelector('.view.active')||{}).id;
   document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));
   document.getElementById('view-'+v).classList.add('active');
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.v===v));
   document.getElementById('fabAdd').style.display = (v==='inv'||v==='cli') ? 'block':'none';
   if(v==='inv') renderInv();
   if(v==='cli') renderCli();
-  if(v==='rep'){ setRango('hoy'); }
+  if(v==='rep' || v==='tab'){ if(ant==='view-rep' || ant==='view-tab') renderRep(); else setRango('hoy'); }
   if(v==='venta'){ renderProdGrid(); enfocarEscaner(); }
 }
 document.getElementById('fabAdd').style.display='none';
@@ -982,7 +999,7 @@ function renderRep(){
   document.getElementById('repCredito').textContent=fmtQ(credito);
   document.getElementById('repUtil').textContent=fmtQ(util);
   document.getElementById('repUtilL').textContent=sinCosto?'Utilidad (parcial)':'Utilidad';
-  document.getElementById('repTitulo').textContent=R.label+' · '+ventasHoy.length+(ventasHoy.length===1?' venta':' ventas');
+  ['repTituloT','repTituloR'].forEach(id=>{ const e=document.getElementById(id); if(e) e.textContent=R.label+' · '+ventasHoy.length+(ventasHoy.length===1?' venta':' ventas'); });
   renderExistencias(); renderTablero(R,ventasHoy);
   const rv=document.getElementById('repVentas');
   rv.innerHTML = ventasHoy.length ? ventasHoy.slice().reverse().map(v=>{
@@ -1033,16 +1050,25 @@ function rangoReporte(){
   if(repRango==='ayer') return {a:t0-DAY, b:t0, label:'Ayer'};
   if(repRango==='7d') return {a:t0-6*DAY, b:t0+DAY, label:'Últimos 7 días'};
   if(repRango==='mes') return {a:new Date(d0.getFullYear(),d0.getMonth(),1).getTime(), b:t0+DAY, label:'Este mes'};
-  let f=document.getElementById('repDesde').value||hoyISO(), g=document.getElementById('repHasta').value||f;
+  let f=document.getElementById('repDesdeT').value||hoyISO(), g=document.getElementById('repHastaT').value||f;
   if(g<f){ const x=f; f=g; g=x; }
   const fm=s=>{ const p=s.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
   return {a:new Date(f+'T00:00:00').getTime(), b:new Date(g+'T00:00:00').getTime()+DAY, label:(f===g?fm(f):fm(f)+' al '+fm(g))};
 }
+function barraPeriodoHtml(x){
+  return '<div class="chips">'+[['hoy','Hoy'],['ayer','Ayer'],['7d','Últimos 7 días'],['mes','Este mes'],['fecha','📅 Otra fecha']].map(a=>'<button class="chip'+(a[0]==='hoy'?' sel':'')+'" data-r="'+a[0]+'" onclick="setRango(\''+a[0]+'\')">'+a[1]+'</button>').join('')+'</div>'
+    +'<div class="grid2" id="repCustom'+x+'" style="display:none;margin-top:10px;"><div class="field"><label>Desde</label><input id="repDesde'+x+'" type="date" onchange="cambiaFecha(this)"></div><div class="field"><label>Hasta</label><input id="repHasta'+x+'" type="date" onchange="cambiaFecha(this)"></div></div>';
+}
+function cambiaFecha(el){
+  const m=/^(repDesde|repHasta)([TR])$/.exec(el.id);
+  if(m){ const o=document.getElementById(m[1]+(m[2]==='T'?'R':'T')); if(o) o.value=el.value; }
+  renderRep();
+}
 function setRango(r){
   repRango=r;
   document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('sel',b.dataset.r===r));
-  document.getElementById('repCustom').style.display = r==='fecha' ? 'grid' : 'none';
-  if(r==='fecha'){ const dd=document.getElementById('repDesde'), hh=document.getElementById('repHasta'); if(!dd.value) dd.value=hoyISO(); if(!hh.value) hh.value=dd.value; }
+  ['T','R'].forEach(x=>{ const c=document.getElementById('repCustom'+x); if(c) c.style.display = r==='fecha' ? 'grid' : 'none'; });
+  if(r==='fecha') ['T','R'].forEach(x=>{ const dd=document.getElementById('repDesde'+x), hh=document.getElementById('repHasta'+x); if(dd && !dd.value) dd.value=hoyISO(); if(hh && !hh.value) hh.value=dd?dd.value:hoyISO(); });
   renderRep();
 }
 
@@ -1668,7 +1694,7 @@ function persistirTodo(){ try{ localStorage.setItem(lsK('abarrotesDB'),JSON.stri
 function refrescarSuave(){
   aplicarConfig(); renderProdGrid(); renderCart();
   const v=document.querySelector('.view.active'), id=v?v.id:'';
-  if(id==='view-inv') renderInv(); else if(id==='view-cli') renderCli(); else if(id==='view-rep') renderRep();
+  if(id==='view-inv') renderInv(); else if(id==='view-cli') renderCli(); else if(id==='view-rep' || id==='view-tab') renderRep();
   if(document.getElementById('ovDatos').classList.contains('open')) renderDatos();
 }
 function iniciarSondeo(){ if(!Cloud.db || !Cloud.db.cambios) return; Poll.activo=true; proximoSondeo(1200); }
@@ -1778,7 +1804,7 @@ async function esperarPago(){
   }
   toast('Tu pago puede tardar unos minutos en reflejarse');
 }
-var APP_VERSION='2.6', APP_FECHA='24/11/2026', avisoVersion=false;
+var APP_VERSION='2.8', APP_FECHA='24/11/2026', avisoVersion=false;
 async function versionServidor(){
   const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});
   if(!r.ok) throw new Error('sin version.json');
@@ -1992,6 +2018,66 @@ function specVentas(){
     cols:[{t:'Fecha',w:90},{t:'Ticket',w:78},{t:'Cliente',w:0},{t:'Pago',w:54},{t:'Total',w:64,r:1},{t:'Utilidad',w:64,r:1}],rows,tot:['','TOTAL','','',fmtQ(tot),fmtQ(ut)]};
 }
 async function pdfVentasPeriodo(){ let doc=null; try{ doc=pdfTabla(specVentas()); }catch(e){} await guardarPdf(doc,specVentas().archivo); }
+// ---- Estado de cuenta de un cliente: compras a crédito (cargos), abonos y saldo corrido ----
+const r2=n=>Math.round(n*100)/100;
+function movimientosCliente(cid){
+  const mov=[];
+  DB.ventas.forEach(v=>{ if(v.clienteId===cid && v.tipo==='credito'){ const it=v.items||[]; mov.push({t:v.fecha,doc:'Ticket '+tk(v),det:it.slice(0,3).map(i=>i.cant+' '+i.nombre).join(', ')+(it.length>3?', ...':''),cargo:v.total,abono:0,items:it}); } });
+  (DB.pagos||[]).forEach(a=>{ if(a.clienteId===cid) mov.push({t:a.fecha,doc:'Abono',det:'Abono recibido',cargo:0,abono:a.monto}); });
+  return mov.sort((a,b)=>a.t-b.t);
+}
+function specEstado(){
+  const c=DB.clientes.find(x=>x.id===document.getElementById('esCli').value); if(!c) return null;
+  const f1=document.getElementById('esDesde').value||hoyISO(), f2=document.getElementById('esHasta').value||hoyISO();
+  const desde=new Date(f1+'T00:00:00').getTime(), hasta=new Date(f2+'T00:00:00').getTime()+864e5;
+  const mov=movimientosCliente(c.id), actual=c.saldo||0, conProd=document.getElementById('esDet').value==='prod';
+  const inicial=r2(actual-mov.reduce((a,m)=>a+m.cargo-m.abono,0));
+  let saldo=inicial; mov.filter(m=>m.t<desde).forEach(m=>{ saldo=r2(saldo+m.cargo-m.abono); });
+  const rows=[{c:[fmtFecha(desde),'Saldo anterior','','','',fmtQ(saldo)],b:true}]; let tc=0,ta=0;
+  mov.filter(m=>m.t>=desde && m.t<hasta).forEach(m=>{
+    saldo=r2(saldo+m.cargo-m.abono); tc+=m.cargo; ta+=m.abono;
+    rows.push({c:[fmtFH(new Date(m.t)),m.doc,m.det,m.cargo?fmtQ(m.cargo):'',m.abono?fmtQ(m.abono):'',fmtQ(saldo)],red:-1});
+    if(conProd && m.items) m.items.forEach(i=>rows.push({c:['','','     '+i.cant+' x '+i.nombre+' ('+fmtQ(i.precio)+')','','',''],red:-1}));
+  });
+  const lineas=['Cliente: '+c.nombre+' (código '+(c.codigo||'-')+')'];
+  if(c.tel) lineas.push('Teléfono: '+c.tel);
+  lineas.push('Período: '+fmtFecha(desde)+' al '+fmtFecha(hasta-1),'Saldo actual: '+fmtQ(actual));
+  if(inicial!==0) lineas.push('El saldo anterior incluye deudas previas a los registros de PosFlow.');
+  return {titulo:'Estado de cuenta',lineas,archivo:'estado-cuenta-'+(c.codigo||c.id)+'-'+hoyISO()+'.pdf',
+    cols:[{t:'Fecha',w:78},{t:'Documento',w:88},{t:'Detalle',w:0},{t:'Cargos',w:62,r:1},{t:'Abonos',w:62,r:1},{t:'Saldo',w:66,r:1}],
+    rows,tot:['','TOTAL DEL PERÍODO','',fmtQ(tc),fmtQ(ta),fmtQ(saldo)]};
+}
+function fechasEstado(){
+  const mov=movimientosCliente(document.getElementById('esCli').value);
+  document.getElementById('esDesde').value=iso1(mov.length?mov[0].t:Date.now()); document.getElementById('esHasta').value=hoyISO();
+}
+function iso1(t){ const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function cambiaClienteEstado(){ fechasEstado(); verEstado(); }
+function abrirEstado(cid){
+  if(!DB.clientes.length){ toast('Aún no hay clientes'); return; }
+  const lista=DB.clientes.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  document.getElementById('esCli').innerHTML=lista.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.nombre)+((c.saldo||0)>0?' - debe '+fmtQ(c.saldo):'')+'</option>').join('');
+  const elegido=(cid&&DB.clientes.some(c=>c.id===cid))?cid:((DB.clientes.filter(c=>(c.saldo||0)>0).sort((a,b)=>b.saldo-a.saldo)[0]||lista[0]).id);
+  document.getElementById('esCli').value=elegido; document.getElementById('esDet').value='tot';
+  fechasEstado(); abrirModal('ovEstado'); verEstado();
+}
+function verEstado(){ const sp=specEstado(); document.getElementById('esTabla').innerHTML=sp?tablaHtml(sp):'<div class="empty">Elige un cliente.</div>'; }
+document.getElementById('esScan').addEventListener('keydown',e=>{
+  if(e.key!=='Enter') return; const code=e.target.value.trim().toUpperCase(); e.target.value=''; if(!code) return;
+  const c=buscarCliente(code); if(!c){ toast('Cliente '+code+' no existe'); return; }
+  document.getElementById('esCli').value=c.id; cambiaClienteEstado();
+});
+async function pdfEstado(){ const sp=specEstado(); if(!sp){ toast('Elige un cliente'); return; } let doc=null; try{ doc=pdfTabla(sp); }catch(e){} await guardarPdf(doc,sp.archivo); }
+function imprimirEstado(){ const sp=specEstado(); if(sp) imprimirTabla(sp); }
+function specDeudores(){
+  const deb=DB.clientes.filter(c=>(c.saldo||0)>0).sort((a,b)=>b.saldo-a.saldo), tot=deb.reduce((a,c)=>a+c.saldo,0);
+  return {titulo:'Clientes con saldo pendiente',archivo:'clientes-saldos-'+hoyISO()+'.pdf',lineas:[deb.length+(deb.length===1?' cliente':' clientes')+' - Total por cobrar '+fmtQ(tot)],
+    cols:[{t:'Código',w:70},{t:'Cliente',w:0},{t:'Teléfono',w:90},{t:'Saldo',w:80,r:1}],rows:deb.map(c=>({c:[c.codigo||'',c.nombre,c.tel||'',fmtQ(c.saldo)],red:-1})),tot:['','TOTAL','',fmtQ(tot)]};
+}
+async function pdfDeudores(){
+  const sp=specDeudores(); if(!sp.rows.length){ toast('Ningún cliente debe en este momento'); return; }
+  let doc=null; try{ doc=pdfTabla(sp); }catch(e){} await guardarPdf(doc,sp.archivo);
+}
 function puedeEscribirClave(k){
   if(Cloud.tipo!=='supabase') return true;
   if(Cloud.soloLectura || Cloud.rol==='lectura') return false;
@@ -2504,6 +2590,7 @@ function bloqueInstalar(){
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
   return '<div class="lr-sub" style="margin-top:10px;">'+(ios?'Para instalar: toca Compartir (⬆️) y elige “Agregar a pantalla de inicio”.':'Para instalar: abre el menú del navegador (⋮) y elige “Instalar app” o “Agregar a pantalla de inicio”.')+'</div>';
 }
+try{ ['T','R'].forEach(x=>{ const e=document.getElementById('periodo'+x); if(e) e.innerHTML=barraPeriodoHtml(x); }); }catch(e){}
 try{ window.matchMedia('(min-width:900px)').addEventListener('change',()=>renderCart()); }catch(e){}
 aplicarTema();
 window.addEventListener('offline',()=>{ toast('Sin conexión: sigues vendiendo, se sincronizará solo'); if(Cloud.listo) nubeProgramar(); });
